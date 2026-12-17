@@ -1,7 +1,6 @@
 import {Vector3 as V,Quaternion as Q,Euler,Matrix3} from './three.module.min.js'
 const clip=(n,l=0,u=1)=>Math.max(l,Math.min(u,n))
 const angle=(a,b,c)=>a.clone().sub(b).angleTo(b.clone().sub(c))
-const mix=(a,b,w)=>a+(b-a)*w
 export function observe(r,width,height,mirror){
  const raw=r.landmarks.map((pts,i)=>{
    const uv=pts.map(p=>[mirror?1-p.x:p.x,p.y])
@@ -32,16 +31,9 @@ export function observe(r,width,height,mirror){
  }
  return result
 }
-// Interpolate only short gaps. A hidden hand has no robot command in the export.
+// Smooth adjacent observations only. Do not invent new observations in gaps.
 export function filter(rows,h){
  const states=rows.map(r=>r.hands[h]?.state||null)
- let prev=-1
- states.forEach((x,i)=>{
-   if(!x)return
-   if(prev>=0&&rows[i].t-rows[prev].t<=.36)
-     for(let j=prev+1;j<i;j++)states[j]=x.map((v,k)=>mix(states[prev][k],v,(j-prev)/(i-prev)))
-   prev=i
- })
  return states.map((x,i)=>x&&x.map((v,k)=>(2*v+(states[i-1]?.[k]??v)+(states[i+1]?.[k]??v))/4))
 }
 export function fingers(a,kind,side){
@@ -77,9 +69,14 @@ export function solve(rows,defs){
    const s=h?-1:1,i0=17+h*14,tip=i0+6
    const five=rigModel(defs[h?'right':'left'])
    const rest=[-.49,.35*s,-.22*s,-.39,0,0,-.14*s]
-   let last=null
+   let last=null,lastSeen=-1
    filter(rows,h).forEach((x,i)=>{
-     if(!x){last=null;return}
+     if(!x){
+       // Hold solved commands exactly, including the arm. Re-solving would drift.
+       if(lastSeen>=0)data[i][h]={...data[lastSeen][h],observed:false,held:true,err:null}
+       return
+     }
+     lastSeen=i
      const target=new V(x[0],s*Math.max(.05,s*x[1]),x[2])
      const desired=new Q().setFromEuler(new Euler(.68*x[5],x[4],x[3]-.26*s,'ZYX'))
      const prior=last||rest
@@ -109,7 +106,7 @@ export function solve(rows,defs){
      data[i][h]={arm:last,err:target.distanceTo(body.nodes[tip].world),
        g1:fingers(x,'g1',h).map((v,j)=>body.limit(tip+1+j,v)),
        wuji:fingers(x,'wuji',h).map((v,j)=>five.limit(2+j,v)),
-       pinch:fingers(x,'pinch',h),observed:!!rows[i].hands[h]}
+       pinch:fingers(x,'pinch',h),observed:true,held:false,lastSeenT:rows[i].t}
    })
  }
  return data

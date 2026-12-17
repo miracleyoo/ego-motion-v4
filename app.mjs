@@ -1,5 +1,5 @@
 import {viewer} from './view.mjs'
-import {observe,solve} from './motion.mjs'
+import {observe,solve} from './motion.mjs?v=41'
 const $=id=>document.getElementById(id),v=$('video'),slider=$('seek'),overlay=$('overlay')
 const names={wuji:'Wuji 五指',g1:'G1 三指',pinch:'平行夹爪'}
 let view,kind='wuji',url='',rows=[],actions=[],from=0,to=0,mode=0,token=0,mirrored=false,net,stamp=0,lastIndex=-1
@@ -41,9 +41,9 @@ function refresh(t,force=false){
  const pair=actions[i]
  view.pose(pair,kind);draw(rows[i])
  pair.forEach((r,h)=>{
-   $(h?'right':'left').textContent=!r?'未检出':!r.observed?'短时插值':kind==='pinch'?Math.round(r.pinch[0]*1000)+' mm':'跟随中'
+   $(h?'right':'left').textContent=!r?'未检出':r.held?'保持上次姿态':kind==='pinch'?Math.round(r.pinch[0]*1000)+' mm':'跟随中'
  })
- $('tag').textContent='G1　/　'+names[kind]+'　·　'+(pair.some(Boolean)?'跟随':'待机')
+ $('tag').textContent='G1　/　'+names[kind]+'　·　'+(pair.some(r=>r?.observed)?'跟随':pair.some(Boolean)?'保持':'待机')
 }
 function setPlay(on){
  if(!actions.length)return
