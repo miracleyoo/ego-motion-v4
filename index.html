@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101717">
+<title>手部动作模拟器 · Ego Motion V4</title>
+<link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head><body>
+<header><div class="logo"><svg viewBox="0 0 32 32"><path d="M4 20V9l7-4m17 15V9l-7-4M9 24l7 4 7-4M16 11v9m-5-6v4m10-4v4"/></svg>
+<div>手部动作模拟器<small>EGO MOTION　/　V4</small></div></div>
+<button id="info">使用说明</button><label class="file" for="file">＋ 选择视频</label><input hidden id="file" type="file" accept="video/*"></header>
+<nav aria-label="机械手选择">
+<button data-hand="wuji" class="active">Wuji 五指 <small>20 DOF</small></button>
+<button data-hand="g1">G1 三指 <small>7 DOF</small></button>
+<button data-hand="pinch">平行夹爪 <small>1 DOF</small></button>
+</nav>
+<main>
+<div id="stage"><div id="view"></div>
+<div class="camera"><button id="camera">斜视　↻</button><button id="reset">复位</button></div>
+<div id="tag">G1　/　Wuji　·　待机</div>
+</div>
+<section id="side">
+<div id="preview" hidden><video id="video" playsinline muted preload="auto"></video><canvas id="overlay"></canvas><button id="enlarge" aria-label="放大或缩小视频">⛶</button></div>
+<div id="empty"><strong>用你的视频驱动双手</strong><p>从相册选择第一视角视频，或先试试 9 秒示例。视频只在当前浏览器处理。</p></div>
+<div id="controls">
+<div class="status"><span id="status" role="status">正在加载机器人…</span><button id="demo" disabled>试用示例</button></div>
+<div class="options" hidden id="options">
+<label><input type="checkbox" id="mirror"> 镜像源</label>
+<label>起点 <input id="begin" type="number" inputmode="decimal" step=".1" min="0" value="0"> 秒</label>
+<select id="length" aria-label="片段长度"><option value="10">10 秒</option><option value="30">30 秒</option><option value="60">60 秒</option><option value="120">120 秒</option></select>
+<button id="run">分析</button>
+</div>
+<progress hidden id="progress" max="1" value="0"></progress>
+<div id="reading"><div><i></i>左手 <b id="left">—</b></div><div><i></i>右手 <b id="right">—</b></div></div>
+</div></section>
+</main>
+<footer>
+<div class="row"><span id="time">00:00.0 / 00:00.0</span><span class="hint" id="coverage">运动学预览 · 本机处理</span></div>
+<div id="track"><canvas id="bars"></canvas><input id="seek" type="range" min="0" max="1" value="0" step=".001" disabled aria-label="时间轴"></div>
+<div class="row"><button id="speed">1×</button>
+<div class="transport"><button id="prev" aria-label="上一帧" disabled>◀Ⅰ</button><button id="play" aria-label="播放" disabled>▶</button><button id="next" aria-label="下一帧" disabled>Ⅰ▶</button></div>
+<button id="download" disabled>导出</button></div>
+</footer>
+<dialog id="details"><button id="close" aria-label="关闭">×</button>
+<h2>用自己的视频试一试</h2>
+<p>选择手机浏览器可以播放的视频，推荐 MP4 / H.264，双手尽量清晰入镜。默认分析开头 10 秒，可修改起点和长度后再次分析。前置相机保存的画面如果左右翻转，勾选「镜像源」再分析。</p>
+<p>视频在当前设备解码，模型下载后本地推理，不传输原片。关闭页面会清空本次分析。每秒最多采样 10 次，建议先用短片段。轻点视频可放大，拖动三维视图可旋转，双指可缩放。</p>
+<h3>如何看结果</h3><p>绿色代表左手，蓝色代表右手。时间轴上方两条线显示检测区间，空白代表缺失。短暂丢失时显示插值，长时丢失的手回到待机姿势，导出时对应数据为空。检测率只说明手是否被识别。</p>
+<p>切换手型可比较同一帧的动作。Wuji 五指手和 G1 三指手使用各自的关节几何与限位。平行夹爪为简化模型，最大开口 90 毫米。导出 JSON 包含二维手点、估计特征、各手型关节指令和检测状态。</p>
+<h3>实验范围</h3><p>手腕按画面位置与手掌大小映射到机器人工作空间，手指由关节弯曲和指间距离驱动。镜头运动、遮挡和交叉会影响结果。尚未恢复真实世界尺度、物体运动、碰撞和接触力。此处只演示动作跟随，未经实机验证。</p>
+<p class="credits">示例为 Meta HOT3D / Project Aria P0002_2ea9af5b 的裁剪转码片段，按 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> 分享。<a href="APACHE.txt">MediaPipe</a> · <a href="THREE.txt">Three.js</a> · <a href="UNITREE.txt">Unitree</a> · <a href="WUJI.txt">Wuji</a></p>
+</dialog>
+<script type="module" src="app.mjs"></script></body></html>
